@@ -1,0 +1,20 @@
+# Build artifacts
+target/
+dist/
+
+# WebAssembly
+*.wasm
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Cargo
+Cargo.lock
