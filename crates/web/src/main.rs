@@ -78,7 +78,7 @@ fn main() {
                             class="load-rom-button"
                             on:click=move |_| {
                                 set_rom_data.set(None);
-                                set_is_loading.set(true);
+                                set_is_loading.set(false);
                             }
                         >
                             "Load Different ROM"

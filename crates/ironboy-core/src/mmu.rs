@@ -52,7 +52,7 @@ pub struct MemoryManagementUnit {
     serial: LinkCable,
     timer: Timer,
     pub joypad: Joypad,
-    pub cycles: u16,
+    pub cycles: u32,
     pub dma: u8,
     pub apu: AudioProcessingUnit,
 }
