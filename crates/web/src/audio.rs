@@ -7,7 +7,7 @@ use web_sys::{AudioContext, AudioContextOptions, AudioProcessingEvent};
 
 pub fn create_audio_context() -> Result<AudioContext, JsValue> {
     let mut opts = AudioContextOptions::new();
-    opts.sample_rate(44100.0);
+    opts.set_sample_rate(44100.0);
     AudioContext::new_with_context_options(&opts)
 }
 
