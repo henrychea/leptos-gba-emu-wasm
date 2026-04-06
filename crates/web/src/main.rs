@@ -1,3 +1,4 @@
+mod controls_legend;
 mod emulator;
 pub mod gba_wrapper;
 mod rom_loader;
