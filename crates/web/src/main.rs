@@ -22,7 +22,7 @@ fn main() {
 
         view! {
             <div class="app-container">
-                <h1 class="retro-title">"Game Boy Emulator"</h1>
+                <h1 class="retro-title">"GBA Emulator"</h1>
                 <Show
                     when=move || rom_data.get().is_some()
                     fallback=move || view! { <RomLoader on_load=on_rom_load /> }
