@@ -25,7 +25,7 @@ fn main() {
                     fallback=move || view! { <RomLoader on_load=on_rom_load /> }
                 >
                     <div class="emulator-wrapper">
-                        <Emulator />
+                        <Emulator rom_data=rom_data.into() />
                         <button
                             class="load-rom-button"
                             on:click=move |_| {
