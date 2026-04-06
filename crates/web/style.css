@@ -49,8 +49,8 @@ body {
 }
 
 canvas {
-    width: 640px;
-    height: 576px;
+    width: 720px;
+    height: 480px;
     display: block;
     image-rendering: pixelated;
 }
@@ -225,6 +225,13 @@ canvas {
     flex-direction: column;
     align-items: center;
     gap: 20px;
+}
+
+.emulator-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
 }
 
 .load-rom-button {
