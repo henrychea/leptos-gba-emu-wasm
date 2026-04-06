@@ -26,6 +26,16 @@ web-sys = { version = "0.3", features = [
     "FileList",
     "MouseEvent",
     "Response",
+    "HtmlElement",
+    "HtmlLabelElement",
+    "AudioContext",
+    "AudioContextOptions",
+    "AudioDestinationNode",
+    "BaseAudioContext",
+    "ScriptProcessorNode",
+    "AudioProcessingEvent",
+    "AudioBuffer",
+    "Performance",
 ] }
 console_error_panic_hook = "0.1"
 console_log = "1"
