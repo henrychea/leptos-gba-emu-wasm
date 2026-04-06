@@ -75,12 +75,14 @@ pub fn Emulator(rom_data: Signal<Option<Vec<u8>>>) -> impl IntoView {
 
     view! {
         <div class="emulator-container">
-            <canvas
-                node_ref=canvas_ref
-                width="240"
-                height="160"
-                style="image-rendering: pixelated;"
-            />
+            <div class="screen-container">
+                <canvas
+                    node_ref=canvas_ref
+                    width="240"
+                    height="160"
+                    style="image-rendering: pixelated;"
+                />
+            </div>
             <ControlsLegend />
         </div>
     }
