@@ -1,13 +1,15 @@
 use std::cell::RefCell;
+use std::path::Path;
 use std::rc::Rc;
 
-use ironboy_core::Gameboy;
+use ironboy_core::{Cartridge, Gameboy, MemoryManagementUnit};
 use leptos::html;
 use leptos::prelude::*;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, ImageData};
 
+use crate::audio;
 use crate::input::setup_input;
 
 const CYCLES_PER_FRAME: usize = 17556;
@@ -21,9 +23,9 @@ struct EmulatorState {
 }
 
 impl EmulatorState {
-    fn new() -> Self {
+    fn new(gameboy: Rc<RefCell<Option<Gameboy>>>) -> Self {
         Self {
-            gameboy: Rc::new(RefCell::new(None)),
+            gameboy,
             rgba_buffer: vec![0u8; RGBA_BUFFER_SIZE],
         }
     }
@@ -69,10 +71,23 @@ fn schedule_animation_frame(f: &Closure<dyn FnMut()>) {
 }
 
 #[component]
-pub fn Emulator() -> impl IntoView {
+pub fn Emulator(rom_data: ReadSignal<Option<Vec<u8>>>) -> impl IntoView {
     let canvas_ref = NodeRef::<html::Canvas>::new();
+    let has_interacted = RwSignal::new(false);
+    let is_muted = RwSignal::new(false);
+    let gameboy_rc: Rc<RefCell<Option<Gameboy>>> = Rc::new(RefCell::new(None));
 
+    audio::setup_interaction_listener(move || {
+        has_interacted.set(true);
+    });
+
+    let gb_for_rom_effect = gameboy_rc.clone();
     Effect::new(move |_| {
+        let rom_bytes = match rom_data.get() {
+            Some(bytes) => bytes,
+            None => return,
+        };
+
         let canvas = match canvas_ref.get() {
             Some(c) => c,
             None => return,
@@ -80,10 +95,24 @@ pub fn Emulator() -> impl IntoView {
         let canvas_elem: HtmlCanvasElement = canvas.unchecked_into();
         let ctx = get_2d_context(&canvas_elem);
 
-        let state = Rc::new(RefCell::new(EmulatorState::new()));
+        let cartridge = Cartridge::new(&rom_bytes);
+        let rom_path = Path::new("rom.gb");
+        let mmu = MemoryManagementUnit::new(rom_bytes, cartridge, None, rom_path);
+        let gameboy = Gameboy::new(mmu);
 
-        let gameboy_ref = state.borrow().gameboy.clone();
-        setup_input(gameboy_ref);
+        *gb_for_rom_effect.borrow_mut() = Some(gameboy);
+
+        setup_input(gb_for_rom_effect.clone());
+
+        if has_interacted.get_untracked() && !is_muted.get_untracked() {
+            if let Ok(gb_opt) = gb_for_rom_effect.try_borrow() {
+                if let Some(gb) = gb_opt.as_ref() {
+                    audio::try_resume_audio(&gb.mmu.apu);
+                }
+            }
+        }
+
+        let state = Rc::new(RefCell::new(EmulatorState::new(gb_for_rom_effect.clone())));
 
         let f: Rc<RefCell<Option<Closure<dyn FnMut()>>>> = Rc::new(RefCell::new(None));
         let g = f.clone();
@@ -100,12 +129,54 @@ pub fn Emulator() -> impl IntoView {
         schedule_animation_frame(g.borrow().as_ref().unwrap());
     });
 
+    let gb_for_interaction = gameboy_rc.clone();
+    Effect::new(move |_| {
+        if has_interacted.get() && !is_muted.get_untracked() {
+            if let Ok(gb_opt) = gb_for_interaction.try_borrow() {
+                if let Some(gb) = gb_opt.as_ref() {
+                    audio::try_resume_audio(&gb.mmu.apu);
+                }
+            }
+        }
+    });
+
+    let gb_for_mute = gameboy_rc.clone();
+    let on_mute_toggle = move |_| {
+        let currently_muted = is_muted.get_untracked();
+        is_muted.set(!currently_muted);
+
+        if let Ok(gb_opt) = gb_for_mute.try_borrow() {
+            if let Some(gb) = gb_opt.as_ref() {
+                if currently_muted {
+                    audio::unmute_audio(&gb.mmu.apu);
+                } else {
+                    audio::mute_audio(&gb.mmu.apu);
+                }
+            }
+        }
+    };
+
     view! {
-        <canvas
-            node_ref=canvas_ref
-            width="160"
-            height="144"
-            style="image-rendering: pixelated;"
-        />
+        <div class="bezel">
+            <div class="screen-container">
+                <canvas
+                    node_ref=canvas_ref
+                    width="160"
+                    height="144"
+                    style="image-rendering: pixelated;"
+                />
+            </div>
+            <div class="audio-controls">
+                <Show
+                    when=move || !has_interacted.get()
+                    fallback=|| ()
+                >
+                    <span class="audio-hint">"▶ Click to enable audio"</span>
+                </Show>
+                <button class="audio-toggle" on:click=on_mute_toggle>
+                    {move || if is_muted.get() { "🔇" } else { "🔊" }}
+                </button>
+            </div>
+        </div>
     }
 }

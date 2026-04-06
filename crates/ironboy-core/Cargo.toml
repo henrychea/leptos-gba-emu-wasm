@@ -19,5 +19,3 @@ wasm-timer = "0.2.5"
 getrandom = { version = "0.2", features = ["js"] }
 console_error_panic_hook = "0.1.7"
 wasm-rs-async-executor = "0.9.0"
-log = "0.4"
-env_logger = "0.11"

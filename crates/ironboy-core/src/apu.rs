@@ -312,7 +312,7 @@ mod oscillators {
                 self.position = new_position;
             }
 
-            self.frequency_timer -= 1;
+            self.frequency_timer = self.frequency_timer.saturating_sub(1);
 
             if self.sweep {
                 if self.sweep_timer == 0 && self.sweep_enabled && self.sweep_period > 0 {
@@ -339,7 +339,7 @@ mod oscillators {
                     }
                 }
 
-                self.sweep_timer -= 1;
+                self.sweep_timer = self.sweep_timer.saturating_sub(1);
             }
 
             let mut wave_sample = 0;
@@ -618,7 +618,7 @@ mod oscillators {
                 current_position = new_position;
             }
 
-            self.frequency_timer -= 1;
+            self.frequency_timer = self.frequency_timer.saturating_sub(1);
 
             let mut wave_sample = self.sound_data[current_position as usize];
 
@@ -867,7 +867,7 @@ mod oscillators {
                 }
             }
 
-            self.frequency_timer -= 1;
+            self.frequency_timer = self.frequency_timer.saturating_sub(1);
 
             let noise_sample = i32::from(self.lfsr[0]);
 
@@ -1260,6 +1260,24 @@ impl AudioProcessingUnit {
 
     pub(crate) fn init(&mut self) {
         self.stream = AudioProcessingState::load_stream(&self.state);
+    }
+
+    pub fn play(&self) {
+        use cpal::traits::StreamTrait;
+        if let Some(stream) = &self.stream {
+            if let Err(e) = stream.play() {
+                Logger::error(format!("APU play error: {e}"));
+            }
+        }
+    }
+
+    pub fn pause(&self) {
+        use cpal::traits::StreamTrait;
+        if let Some(stream) = &self.stream {
+            if let Err(e) = stream.pause() {
+                Logger::error(format!("APU pause error: {e}"));
+            }
+        }
     }
 
     pub(crate) fn write(&mut self, address: usize, value: u8) -> bool {
