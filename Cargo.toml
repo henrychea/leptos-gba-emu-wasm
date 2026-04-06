@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/ironboy-core", "crates/web", "crates/gba-core"]
+members = ["crates/web", "crates/gba-core"]
 resolver = "2"
 
 [workspace.package]
