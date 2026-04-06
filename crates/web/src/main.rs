@@ -1,6 +1,8 @@
+mod audio;
 mod controls_legend;
 mod emulator;
 pub mod gba_wrapper;
+mod input;
 mod rom_loader;
 
 use emulator::Emulator;

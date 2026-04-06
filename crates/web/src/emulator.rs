@@ -1,4 +1,7 @@
+use crate::audio;
+use crate::controls_legend::ControlsLegend;
 use crate::gba_wrapper::GbaEmulator;
+use crate::input;
 use leptos::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -38,6 +41,17 @@ pub fn Emulator(rom_data: Signal<Option<Vec<u8>>>) -> impl IntoView {
         emulator.load_rom(&rom);
         let emulator = Rc::new(RefCell::new(emulator));
 
+        input::setup_keyboard_listeners(emulator.clone());
+
+        match audio::create_audio_context() {
+            Ok(ctx) => {
+                audio::setup_interaction_listener(ctx, emulator.clone());
+            }
+            Err(e) => {
+                log::error!("Failed to create AudioContext: {:?}", e);
+            }
+        }
+
         let f = Rc::new(RefCell::new(None::<Closure<dyn FnMut()>>));
         let g = f.clone();
 
@@ -60,11 +74,14 @@ pub fn Emulator(rom_data: Signal<Option<Vec<u8>>>) -> impl IntoView {
     });
 
     view! {
-        <canvas
-            node_ref=canvas_ref
-            width="240"
-            height="160"
-            style="image-rendering: pixelated;"
-        />
+        <div class="emulator-container">
+            <canvas
+                node_ref=canvas_ref
+                width="240"
+                height="160"
+                style="image-rendering: pixelated;"
+            />
+            <ControlsLegend />
+        </div>
     }
 }

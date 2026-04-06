@@ -23,13 +23,13 @@ pub fn start_audio(ctx: &AudioContext, emulator: Rc<RefCell<GbaEmulator>>) {
         let left_js = output_buffer.get_channel_data(0).unwrap();
         let right_js = output_buffer.get_channel_data(1).unwrap();
 
-        let mut left = vec![0.0f32; left_js.length() as usize];
-        let mut right = vec![0.0f32; right_js.length() as usize];
+        let mut left = vec![0.0f32; left_js.len()];
+        let mut right = vec![0.0f32; right_js.len()];
 
         emulator.borrow_mut().update_audio(&mut left, &mut right);
 
-        left_js.copy_from(&left);
-        right_js.copy_from(&right);
+        output_buffer.copy_to_channel(&mut left, 0).unwrap();
+        output_buffer.copy_to_channel(&mut right, 1).unwrap();
     }) as Box<dyn FnMut(AudioProcessingEvent)>);
 
     script_node.set_onaudioprocess(Some(closure.as_ref().unchecked_ref()));
