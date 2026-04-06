@@ -43,7 +43,7 @@ pub fn RomLoader(on_load: Callback<Vec<u8>>) -> impl IntoView {
         if let Some(data_transfer) = ev.data_transfer() {
             if let Some(files) = data_transfer.files() {
                 if let Some(file) = files.item(0) {
-                    if file.name().ends_with(".gb") {
+                    if file.name().ends_with(".gba") {
                         read_file(file);
                     }
                 }
@@ -83,19 +83,19 @@ pub fn RomLoader(on_load: Callback<Vec<u8>>) -> impl IntoView {
             on:click=on_click_zone
         >
             <div class="upload-prompt">
-                <p class="upload-title">"Load a Game Boy ROM"</p>
+                <p class="upload-title">"Load a GBA ROM"</p>
                 <p class="upload-instructions">
                     {move || if is_dragging.get() {
-                        "Drop your .gb ROM here"
+                        "Drop your .gba ROM here"
                     } else {
-                        "Drop a .gb ROM here or click to select"
+                        "Drop a .gba ROM here or click to select"
                     }}
                 </p>
             </div>
             <input
                 node_ref=file_input_ref
                 type="file"
-                accept=".gb"
+                accept=".gba"
                 on:change=on_file_change
                 style="display: none;"
             />
