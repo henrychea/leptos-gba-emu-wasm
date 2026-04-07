@@ -45,11 +45,17 @@ pub fn setup_interaction_listener(ctx: AudioContext, emulator: Rc<RefCell<GbaEmu
     let document = window.document().unwrap();
 
     let ctx = Rc::new(ctx);
+    let started = Rc::new(std::cell::Cell::new(false));
+    let emulator = Rc::clone(&emulator);
 
-    let closure = Closure::once(Box::new(move |_event: web_sys::Event| {
+    let closure = Closure::wrap(Box::new(move |_event: web_sys::Event| {
+        if started.get() {
+            return;
+        }
         let _ = ctx.resume();
-        start_audio(&ctx, emulator);
-    }) as Box<dyn FnOnce(web_sys::Event)>);
+        start_audio(&ctx, Rc::clone(&emulator));
+        started.set(true);
+    }) as Box<dyn FnMut(web_sys::Event)>);
 
     document
         .add_event_listener_with_callback("click", closure.as_ref().unchecked_ref())
