@@ -73,14 +73,15 @@ pub fn Emulator(rom_data: Signal<Option<Vec<u8>>>) -> impl IntoView {
 
                     emulator.borrow_mut().step_frame();
 
-                    let pixel_data = emulator.borrow().picture_data().to_vec();
+                    let emu = emulator.borrow();
                     let image_data = ImageData::new_with_u8_clamped_array_and_sh(
-                        wasm_bindgen::Clamped(&pixel_data[..]),
+                        wasm_bindgen::Clamped(emu.picture_data()),
                         240,
                         160,
                     )
                     .unwrap();
                     ctx.put_image_data(&image_data, 0.0, 0.0).unwrap();
+                    drop(emu);
                 }
 
                 let id = request_animation_frame(f.borrow().as_ref().unwrap());
