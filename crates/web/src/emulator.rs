@@ -3,17 +3,21 @@ use crate::controls_legend::ControlsLegend;
 use crate::gba_wrapper::GbaEmulator;
 use crate::input;
 use leptos::prelude::*;
-use std::cell::RefCell;
+use leptos::reactive::owner::on_cleanup;
+use send_wrapper::SendWrapper;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, ImageData};
 
-fn request_animation_frame(f: &Closure<dyn FnMut()>) {
+const FPS_INTERVAL: f64 = 1000.0 / 60.0;
+
+fn request_animation_frame(f: &Closure<dyn FnMut(f64)>) -> i32 {
     web_sys::window()
         .unwrap()
         .request_animation_frame(f.as_ref().unchecked_ref())
-        .expect("should register rAF callback");
+        .unwrap()
 }
 
 #[component]
@@ -52,25 +56,50 @@ pub fn Emulator(rom_data: Signal<Option<Vec<u8>>>) -> impl IntoView {
             }
         }
 
-        let f = Rc::new(RefCell::new(None::<Closure<dyn FnMut()>>));
+        let previous_time = Rc::new(Cell::new(0.0f64));
+        let raf_id = Rc::new(Cell::new(0i32));
+
+        let f = Rc::new(RefCell::new(None::<Closure<dyn FnMut(f64)>>));
         let g = f.clone();
 
-        *g.borrow_mut() = Some(Closure::wrap(Box::new(move || {
-            emulator.borrow_mut().step_frame();
+        *g.borrow_mut() = Some(Closure::wrap(Box::new({
+            let emulator = emulator.clone();
+            let previous_time = previous_time.clone();
+            let raf_id = raf_id.clone();
+            move |time: f64| {
+                let diff = time - previous_time.get();
+                if diff >= FPS_INTERVAL || previous_time.get() == 0.0 {
+                    previous_time.set(time - (diff % FPS_INTERVAL));
 
-            let pixel_data = emulator.borrow().picture_data().to_vec();
-            let image_data = ImageData::new_with_u8_clamped_array_and_sh(
-                wasm_bindgen::Clamped(&pixel_data[..]),
-                240,
-                160,
-            )
-            .unwrap();
-            ctx.put_image_data(&image_data, 0.0, 0.0).unwrap();
+                    emulator.borrow_mut().step_frame();
 
-            request_animation_frame(f.borrow().as_ref().unwrap());
-        }) as Box<dyn FnMut()>));
+                    let pixel_data = emulator.borrow().picture_data().to_vec();
+                    let image_data = ImageData::new_with_u8_clamped_array_and_sh(
+                        wasm_bindgen::Clamped(&pixel_data[..]),
+                        240,
+                        160,
+                    )
+                    .unwrap();
+                    ctx.put_image_data(&image_data, 0.0, 0.0).unwrap();
+                }
 
-        request_animation_frame(g.borrow().as_ref().unwrap());
+                let id = request_animation_frame(f.borrow().as_ref().unwrap());
+                raf_id.set(id);
+            }
+        }) as Box<dyn FnMut(f64)>));
+
+        let id = request_animation_frame(g.borrow().as_ref().unwrap());
+        raf_id.set(id);
+
+        on_cleanup({
+            let raf_id = SendWrapper::new(raf_id.clone());
+            move || {
+                let id = raf_id.get();
+                if id != 0 {
+                    web_sys::window().unwrap().cancel_animation_frame(id).ok();
+                }
+            }
+        });
     });
 
     view! {
