@@ -21,7 +21,7 @@ fn request_animation_frame(f: &Closure<dyn FnMut(f64)>) -> i32 {
 }
 
 #[component]
-pub fn Emulator(rom_data: Signal<Option<Vec<u8>>>) -> impl IntoView {
+pub fn Emulator(rom_data: Signal<Option<Vec<u8>>>, on_reset: Callback<()>) -> impl IntoView {
     let canvas_ref = NodeRef::<leptos::html::Canvas>::new();
 
     Effect::new(move |_| {
@@ -104,7 +104,7 @@ pub fn Emulator(rom_data: Signal<Option<Vec<u8>>>) -> impl IntoView {
     });
 
     view! {
-        <div class="emulator-container">
+        <div class="emulator-layout">
             <div class="screen-container">
                 <canvas
                     node_ref=canvas_ref
@@ -113,7 +113,17 @@ pub fn Emulator(rom_data: Signal<Option<Vec<u8>>>) -> impl IntoView {
                     style="image-rendering: pixelated;"
                 />
             </div>
-            <ControlsLegend />
+            <div class="sidebar">
+                <ControlsLegend />
+                <button
+                    class="load-rom-button"
+                    on:click=move |_| {
+                        on_reset.run(());
+                    }
+                >
+                    "Load Different ROM"
+                </button>
+            </div>
         </div>
     }
 }

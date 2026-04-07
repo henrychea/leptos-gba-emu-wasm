@@ -2,8 +2,9 @@
 target/
 dist/
 
-# WebAssembly
-*.wasm
+# Temporary / scratch
+.tmp/
+tmp/
 
 # OS
 .DS_Store
@@ -15,6 +16,3 @@ Thumbs.db
 *.swp
 *.swo
 *~
-
-# Cargo
-Cargo.lock

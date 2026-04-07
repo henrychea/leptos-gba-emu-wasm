@@ -1,3 +1,4 @@
 [build]
 target = "crates/web/index.html"
 dist = "dist"
+release = true

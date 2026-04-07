@@ -20,6 +20,10 @@ fn main() {
             set_rom_data.set(Some(data));
         });
 
+        let on_reset = Callback::new(move |()| {
+            set_rom_data.set(None);
+        });
+
         view! {
             <div class="app-container">
                 <h1 class="retro-title">"GBA Emulator"</h1>
@@ -28,15 +32,7 @@ fn main() {
                     fallback=move || view! { <RomLoader on_load=on_rom_load /> }
                 >
                     <div class="emulator-wrapper">
-                        <Emulator rom_data=rom_data.into() />
-                        <button
-                            class="load-rom-button"
-                            on:click=move |_| {
-                                set_rom_data.set(None);
-                            }
-                        >
-                            "Load Different ROM"
-                        </button>
+                        <Emulator rom_data=rom_data.into() on_reset=on_reset />
                     </div>
                 </Show>
             </div>
