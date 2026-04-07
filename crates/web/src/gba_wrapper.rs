@@ -25,6 +25,8 @@ pub enum ButtonEvent {
     Right,
 }
 
+const OPENSOURCE_BIOS: &[u8] = include_bytes!("../bios/gba_opensource_bios.bin");
+
 pub struct GbaEmulator {
     cpu: CPU,
     consumer: Caching<Arc<SharedRb<Heap<f32>>>, false, true>,
@@ -35,10 +37,10 @@ impl GbaEmulator {
         let ringbuffer = HeapRb::<f32>::new(NUM_SAMPLES);
         let (producer, consumer) = ringbuffer.split();
 
-        GbaEmulator {
-            cpu: CPU::new(producer),
-            consumer,
-        }
+        let mut cpu = CPU::new(producer);
+        cpu.load_bios(OPENSOURCE_BIOS.to_vec());
+
+        GbaEmulator { cpu, consumer }
     }
 
     pub fn load_rom(&mut self, rom: &[u8]) {
@@ -47,16 +49,28 @@ impl GbaEmulator {
     }
 
     pub fn step_frame(&mut self) {
+        const MAX_STEPS: usize = 2_000_000;
+        let mut steps = 0;
+
         while !self.cpu.gpu.frame_finished {
+            if self.cpu.paused {
+                break;
+            }
             self.cpu.step();
+            steps += 1;
+            if steps >= MAX_STEPS {
+                log::warn!("step_frame exceeded MAX_STEPS, yielding");
+                break;
+            }
         }
 
-        if self.cpu.scheduler.cycles >= 0xfff0_0000 {
-            let to_subtract = self.cpu.scheduler.rebase_cycles();
-            self.cpu.cycles -= to_subtract;
+        if self.cpu.gpu.frame_finished {
+            if self.cpu.scheduler.cycles >= 0xfff0_0000 {
+                let to_subtract = self.cpu.scheduler.rebase_cycles();
+                self.cpu.cycles -= to_subtract;
+            }
+            self.cpu.gpu.frame_finished = false;
         }
-
-        self.cpu.gpu.frame_finished = false;
     }
 
     pub fn picture_data(&self) -> &[u8] {
